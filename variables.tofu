@@ -8,7 +8,7 @@ variable "resource_group_name" {
   description = "Nazwa istniejącej grupy zasobów dla laboratoriów zwiazanych z VM"
   type        = string
   nullable    = false
-  default     = "azpkbc-rg-advanced-labs"
+  default     = "azpkbc-rg-basic-labs"
 }
 
 variable "vnet_address_space" {
@@ -42,15 +42,8 @@ variable "default_tags" {
     environment = "dev"
     project     = "prc-lab"
     lab         = "07"
-    group       = "14Kx"
-    subgroup    = "K0x"
-    owner       = "Xavras Wyżryn"
+    group       = "14K2"
+    subgroup    = "K03"
+    owner       = "Dawid Twardy"
   }
-}
-
-variable "ARM_SA_TFSTATE_NAME" {
-  description = "Nazwa Storage Account dla backendu stanu Terraform"
-  type        = string
-  nullable    = false
-  # from ENV
 }

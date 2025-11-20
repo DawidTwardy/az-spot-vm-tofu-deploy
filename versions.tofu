@@ -6,18 +6,13 @@ terraform {
       version = "~> 4.52"
     }
   }
-  # Remote backend configuration - do not touch this block
   backend "azurerm" {
-    resource_group_name  = "azpkbc-rg-basic-labs"
-    storage_account_name = var.ARM_SA_TFSTATE_NAME # everyone must update SA name to unique one
-    container_name       = "tfstate"
-    key                  = "${var.project}/terraform.tfstate"
+    resource_group_name = "azpkbc-rg-basic-labs"
+    container_name      = "tfstate"
+    key                 = "azpkbc-lab07a-vnet/terraform.tfstate"
   }
 }
 
 provider "azurerm" {
   features {}
-  # set your individual subscription id as env variable
-  # in your ~/.bashrc or ~/.zshrc file like this:
-  # export ARM_SUBSCRIPTION_ID=<your subscription id>
 }
