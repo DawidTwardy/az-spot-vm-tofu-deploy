@@ -1,0 +1,36 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+packages:
+  - curl
+  - wget
+  - git
+  - vim
+  - htop
+  - net-tools
+  - jq
+  - ca-certificates
+  - python3-pip
+  - docker.io
+  - nginx
+
+runcmd:
+  # Install Azure CLI
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+  # Add user to docker group
+  - usermod -aG docker azureuser
+  # Format and mount data disk if present
+  - |
+    if [ -b/dev/sdc ]; then
+      mkfs.ext4 /dev/sdc
+      mkdir -p /data
+      mount /dev/sdc /data
+      echo "/dev/sdc /data ext4 defaults,nofail 0 0" >> /etc/fstab
+    fi
+  # Get public IP and inject into nginx index
+  - |
+    PUBLIC_IP=$(curl -s -H Metadata:true "http://169.254.169.254/metadata/instance/network/interface/0/ipv4/ipAddress/0/publicIp?api-version=2021-02-01&format=text")
+    sed -i "s|<h1>Welcome to nginx!</h1>|<h1>Welcome to nginx!</h1><p>VM Public IP: $PUBLIC_IP</p>|" /var/www/html/index.nginx-debian.html
+  # Log completion
+  - echo "VM initialization completed at $(date)" >> /var/log/cloud-init-custom.log

@@ -1,78 +1,104 @@
-# Przykład: Podstawowa sieć wirtualna z 3 podsieciami
+# Zaawansowana Maszyna Wirtualna Linux (Spot, Cloud-init)
 
-Ten przykład demonstruje tworzenie podstawowej prywatnej sieci wirtualnej w Azure
-z trzema podsieciami przy użyciu OpenTofu. Sieć wirtualna ma przestrzeń adresową
-10.0.0.0/20 i zawiera trzy podsieci: 10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24.
+Ten projekt przedstawia wdrożenie maszyny wirtualnej **Linux (Debian 12)** w Microsoft Azure z wykorzystaniem **OpenTofu**. Konfiguracja obejmuje:
 
-## Architektura
+* **Optymalizację kosztów** dzięki użyciu **Instancji Spot** (`priority = "Spot"`).
+* Automatyczną konfigurację systemu oraz instalację oprogramowania (Nginx, Docker, Azure CLI, montowanie dysku danych) za pomocą **cloud-init**.
+* Użycie **Strefy Dostępności (AZ)** — Public IP i Dyski znajdują się w **Strefie 2**.
+* Wykorzystanie istniejącej infrastruktury sieciowej z Laboratorium 7 (VNet/Subnet).
 
-* **Virtual Network**: `azpkbc-vnet` z przestrzenią 10.0.0.0/20
-* **Podsieci**:
-  - `subnet-a`: 10.0.1.0/24
-  - `subnet-b`: 10.0.2.0/24
-  - `subnet-c`: 10.0.3.0/24
+---
 
-## Wymagania wstępne
+## 🏗 Architektura
 
-* OpenTofu >= 1.10
-* Azure CLI zainstalowany i skonfigurowany (`az login`)
-* Istniejąca Resource Group: `azpkbc-rg-advanced-labs`
-* Storage Account dla backendu stanu Terraform
+* **Maszyna Wirtualna**: `azpkbc-lab07b-vm-vm`
+* **Typ instancji**: Spot — `Standard_D2d_v4`
+* **System operacyjny**: Debian 12
+* **Dysk danych**: 16 GB (Standard_LRS, warunkowe tworzenie)
+* **Inicjalizacja**: plik `cloud-init.yml`
+* **Strefa Dostępności**: 2
 
-## Struktura projektu
+---
+
+## 🔧 Wymagania wstępne
+
+* **OpenTofu** ≥ 1.10
+* **Azure CLI** skonfigurowane (`az login`)
+* Istniejąca **Resource Group**: `azpkbc-rg-basic-labs`
+* Istniejąca **Sieć Wirtualna**: `azpkbc-vnet`
+* Istniejąca **Podsieć**: `subnet-a`
+* Klucz publiczny SSH w lokalizacji:
+  `~/.ssh/id_ed25519_az`
+
+---
+
+## 📁 Struktura projektu
 
 ```bash
 .
-├── data.tofu              # Źródła danych (Resource Group)
+├── compute.tofu           # Definicja VM: Spot, Debian 12, cloud-init
+├── data.tofu              # Źródła danych: Resource Group, VNet, Subnet
 ├── locals.tofu            # Zmienne lokalne
-├── network.tofu           # Zasoby sieciowe (VNet, Subnets)
-├── outputs.tofu           # Dane wyjściowe
+├── network.tofu           # Public IP (AZ), NSG, Network Interface
+├── storage.tofu           # Dysk danych 16GB + dołączenie (warunkowe)
+├── outputs.tofu           # Outputy: IP, SSH, ID dysku
 ├── variables.tofu         # Zmienne wejściowe
-├── versions.tofu          # Konfiguracja OpenTofu i providerów
-├── .pre-commit-config.yaml # Konfiguracja pre-commit
-├── .terraform.lock.hcl    # Lock file providerów
-└── README.md              # Ta dokumentacja
+├── versions.tofu          # Providerzy i wymagania OpenTofu
+└── cloud-init.yml         # Skrypt konfiguracji systemu
 ```
 
-## Wdrażanie
+---
+
+## 🚀 Wdrażanie
+
+> **Uwaga:** Zmiany takie jak rozmiar VM, priorytet Spot lub obraz systemu spowodują **zniszczenie i ponowne utworzenie** maszyny (ok. 5 minut).
 
 ```bash
 # Ustaw ID subskrypcji
 export ARM_SUBSCRIPTION_ID="<your-subscription-id>"
 
-# Zaloguj się do Azure
+# Logowanie do Azure
 az login
 
-# Przejdź do katalogu projektu
-cd src-lab/07_lab/examples/azpkbc-07a-vnet
+# Przejście do katalogu projektu
+cd lab-07a-DawidTwardy/lab-07b-vm/
 
-# Inicjalizuj OpenTofu
+# Inicjalizacja OpenTofu
 tofu init
 
-# Sprawdź plan
+# Podgląd planu (zwykle 4–5 zasobów do przeutworzenia)
 tofu plan
 
-# Wdróż zasoby
+# Wdrażanie zasobów
 tofu apply
 ```
 
-## Dane wyjściowe
+---
 
-Po wdrożeniu dostępne są następujące outputy:
+## 📤 Dane wyjściowe (Outputs)
 
-* `vnet_id` -- ID sieci wirtualnej
-* `vnet_name` -- Nazwa sieci wirtualnej
-* `subnet_ids` -- Mapa ID podsieci
-* `subnet_names` -- Mapa nazw podsieci
+Po pomyślnym wdrożeniu dostępne będą:
 
-## Czyszczenie
+* **vm_public_ip** — Publiczny adres IP maszyny
+* **vm_private_ip** — Prywatny adres IP maszyny
+* **ssh_command** — Gotowa komenda SSH
+* **data_disk_id** — ID dysku danych (jeśli utworzony)
+
+---
+
+## 🧹 Czyszczenie środowiska
 
 ```bash
 tofu destroy
 ```
 
-## Użycie w laboratorium
+---
 
-Ten przykład jest używany w **Scenariuszu 1** laboratorium 7a jako podstawa
-dla tworzenia infrastruktury sieciowej. Demonstruje podstawową konfigurację
-sieci wirtualnej bez dodatkowych komponentów bezpieczeństwa czy routingu.
+## 📚 Informacje dodatkowe
+
+Projekt jest przygotowany z myślą o pracy laboratoryjnej i demonstruje:
+
+* poprawne wykorzystanie instancji Spot,
+* automatyczną konfigurację systemu przez cloud-init,
+* modularną strukturę OpenTofu,
+* działanie zasobów zależnych (warunkowy dysk danych, strefy dostępności).

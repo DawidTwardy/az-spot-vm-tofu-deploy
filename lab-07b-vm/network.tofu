@@ -5,6 +5,8 @@ resource "azurerm_public_ip" "pip" {
   allocation_method   = "Static"
   sku                 = "Standard"
   tags                = local.tags
+
+  zones               = [var.vm_availability_zone]
 }
 
 resource "azurerm_network_security_group" "nsg" {
@@ -42,6 +44,7 @@ resource "azurerm_network_security_group" "nsg" {
     direction                  = "Inbound"
     access                     = "Allow"
     protocol                   = "Tcp"
+ 
     source_port_range          = "*"
     destination_port_range     = "443"
     source_address_prefix      = "*"
